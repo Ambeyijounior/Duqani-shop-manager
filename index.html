@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dukani Shop Manager</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ══════════ SIDEBAR ══════════ -->
+  <div class="sidebar">
+    <div class="logo">DUKANI<span>Shop Manager v3.0</span></div>
+
+    <div class="nav-group-label">Main</div>
+    <div class="nav-item active" onclick="showPage('dashboard',this)">
+      <i class="ti ti-layout-dashboard"></i><span> Dashboard</span>
+    </div>
+    <div class="nav-item" onclick="showPage('pos',this)">
+      <i class="ti ti-receipt"></i><span> Point of Sale</span>
+    </div>
+
+    <div class="nav-group-label">Management</div>
+    <div class="nav-item" onclick="showPage('inventory',this)">
+      <i class="ti ti-packages"></i><span> Inventory</span>
+    </div>
+    <div class="nav-item" onclick="showPage('customers',this)">
+      <i class="ti ti-users"></i><span> Customers</span>
+    </div>
+    <div class="nav-item" onclick="showPage('sales',this)">
+      <i class="ti ti-chart-bar"></i><span> Sales History</span>
+    </div>
+    <div class="nav-item" onclick="showPage('expenses',this)">
+      <i class="ti ti-cash-off"></i><span> Expenses</span>
+    </div>
+
+    <div class="nav-group-label">Intelligence</div>
+    <div class="nav-item" onclick="showPage('ai-insights',this)">
+      <i class="ti ti-brain"></i><span> AI Insights</span>
+    </div>
+    <div class="nav-item" onclick="showPage('restock-ai',this)">
+      <i class="ti ti-refresh-alert"></i><span> Restock AI</span>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="save-indicator">
+        <i class="ti ti-device-floppy" style="font-size:14px"></i>
+        <span id="save-text"> Auto-saved</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ MAIN CONTENT ══════════ -->
+  <div class="main">
+
+    <!-- ─── DASHBOARD ─── -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-title">Overview
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-sm" onclick="showPage('ai-insights', document.querySelectorAll('.nav-item')[7])">
+            <i class="ti ti-brain" style="color:var(--purple)"></i> AI Insights
+          </button>
+          <button class="btn btn-sm btn-green" onclick="exportExcel()"><i class="ti ti-table-export"></i> Excel</button>
+          <button class="btn btn-sm btn-amber" onclick="exportPDF()"><i class="ti ti-file-type-pdf"></i> PDF</button>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="metric-card"><div class="metric-label">Today's Sales</div><div class="metric-value" id="m-today">KSh 0</div><div class="metric-sub" id="m-today-count">0 transactions</div></div>
+        <div class="metric-card"><div class="metric-label">Total Revenue</div><div class="metric-value" id="m-revenue">KSh 0</div><div class="metric-sub">All time</div></div>
+        <div class="metric-card"><div class="metric-label">Stock Value (Cost)</div><div class="metric-value" id="m-stock-cost">KSh 0</div><div class="metric-sub" id="m-stock-retail">Retail: KSh 0</div></div>
+        <div class="metric-card"><div class="metric-label">Net Profit (Est.)</div><div class="metric-value" id="m-net-profit">KSh 0</div><div class="metric-sub neg" id="m-expenses-sub">Expenses: KSh 0</div></div>
+        <div class="metric-card"><div class="metric-label">Products</div><div class="metric-value" id="m-products">0</div><div class="metric-sub" id="m-low-stock">0 low stock</div></div>
+        <div class="metric-card"><div class="metric-label">Total Expenses</div><div class="metric-value" id="m-total-exp">KSh 0</div><div class="metric-sub neg" id="m-exp-count">0 records</div></div>
+        <div class="metric-card"><div class="metric-label">Outstanding Credit</div><div class="metric-value" id="m-credit">KSh 0</div><div class="metric-sub neg" id="m-credit-count">0 customers</div></div>
+        <div class="metric-card"><div class="metric-label">Potential Profit</div><div class="metric-value" id="m-potential">KSh 0</div><div class="metric-sub">If all stock sold</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="section">
+          <div class="section-header"><span class="section-title"><i class="ti ti-alert-triangle" style="color:var(--amber);margin-right:6px"></i>Low Stock Alert</span></div>
+          <table><thead><tr><th>Product</th><th>Stock</th><th>Status</th></tr></thead><tbody id="low-stock-table"></tbody></table>
+        </div>
+        <div class="section">
+          <div class="section-header"><span class="section-title"><i class="ti ti-clock" style="margin-right:6px"></i>Recent Sales</span></div>
+          <table><thead><tr><th>Receipt</th><th>Amount</th><th>Method</th></tr></thead><tbody id="recent-sales-table"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── POINT OF SALE ─── -->
+    <div class="page" id="page-pos">
+      <div class="page-title">Point of Sale</div>
+      <div class="pos-grid">
+        <div>
+          <div style="display:flex;gap:10px;margin-bottom:12px;align-items:center;flex-wrap:wrap">
+            <div class="search-bar" style="margin:0;flex:1;min-width:160px">
+              <i class="ti ti-search" style="color:var(--text3)"></i>
+              <input id="pos-search" oninput="filterPosProducts()" placeholder="Search products...">
+            </div>
+            <div class="wholesale-toggle" onclick="toggleWholesale()">
+              <div class="toggle-switch" id="wt-switch"></div>
+              <span style="font-size:11px;color:var(--purple)">Wholesale Mode</span>
+            </div>
+          </div>
+          <div class="products-grid" id="pos-products"></div>
+        </div>
+        <div class="cart">
+          <div class="cart-header">
+            <span><i class="ti ti-shopping-cart" style="margin-right:6px"></i>Cart</span>
+            <span id="cart-mode-badge"></span>
+          </div>
+          <div class="cart-items" id="cart-items">
+            <div class="empty-cart"><i class="ti ti-shopping-cart-off" style="font-size:28px;display:block;margin-bottom:8px"></i>No items added yet</div>
+          </div>
+          <div class="cart-footer">
+            <div class="cart-total"><span>Total</span><span id="cart-total-val">KSh 0</span></div>
+            <select id="cart-customer" class="form-input" style="margin-bottom:10px;font-size:12px"></select>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-sm btn-amber" onclick="checkoutCredit()" style="flex:1"><i class="ti ti-user-dollar"></i> Credit</button>
+              <button class="btn btn-primary btn-sm" onclick="checkout()" style="flex:1"><i class="ti ti-check"></i> Pay Cash</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── INVENTORY ─── -->
+    <div class="page" id="page-inventory">
+      <div class="page-title">Inventory
+        <button class="btn btn-primary btn-sm" onclick="openModal('add-product')"><i class="ti ti-plus"></i> Add Product</button>
+      </div>
+      <div class="search-bar"><i class="ti ti-search" style="color:var(--text3)"></i><input id="inv-search" oninput="renderInventory(this.value)" placeholder="Search products..."></div>
+      <div class="section">
+        <table>
+          <thead><tr><th>Product</th><th>Category</th><th>Buy Price</th><th>Retail Price</th><th>Wholesale Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="inventory-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ─── CUSTOMERS ─── -->
+    <div class="page" id="page-customers">
+      <div class="page-title">Customers & Credit
+        <button class="btn btn-primary btn-sm" onclick="openModal('add-customer')"><i class="ti ti-user-plus"></i> Add Customer</button>
+      </div>
+      <div class="search-bar"><i class="ti ti-search" style="color:var(--text3)"></i><input id="cust-search" oninput="renderCustomers(this.value)" placeholder="Search customers..."></div>
+      <div class="section">
+        <table>
+          <thead><tr><th>Name</th><th>Phone</th><th>Type</th><th>Credit Limit</th><th>Balance Owed</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="customers-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ─── SALES HISTORY ─── -->
+    <div class="page" id="page-sales">
+      <div class="page-title">Sales History
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-sm btn-green" onclick="exportSalesExcel()"><i class="ti ti-table-export"></i> Export Excel</button>
+          <button class="btn btn-sm btn-amber" onclick="exportPDF()"><i class="ti ti-file-type-pdf"></i> Export PDF</button>
+        </div>
+      </div>
+      <div class="metrics" style="grid-template-columns:repeat(3,1fr)">
+        <div class="metric-card"><div class="metric-label">Total Transactions</div><div class="metric-value" id="sh-count">0</div></div>
+        <div class="metric-card"><div class="metric-label">Cash Sales</div><div class="metric-value" id="sh-cash">KSh 0</div></div>
+        <div class="metric-card"><div class="metric-label">Credit Sales</div><div class="metric-value" id="sh-credit">KSh 0</div></div>
+      </div>
+      <div class="section">
+        <table>
+          <thead><tr><th>Receipt #</th><th>Customer</th><th>Items</th><th>Amount</th><th>Method</th><th>Date / Time</th></tr></thead>
+          <tbody id="sales-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ─── EXPENSES ─── -->
+    <div class="page" id="page-expenses">
+      <div class="page-title">Expense Tracker
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-sm btn-green" onclick="exportExpensesExcel()"><i class="ti ti-table-export"></i> Export Excel</button>
+          <button class="btn btn-primary btn-sm" onclick="openModal('add-expense')"><i class="ti ti-plus"></i> Add Expense</button>
+        </div>
+      </div>
+      <div class="metrics" style="grid-template-columns:repeat(4,1fr)">
+        <div class="metric-card"><div class="metric-label">Total Expenses</div><div class="metric-value" id="exp-total">KSh 0</div></div>
+        <div class="metric-card"><div class="metric-label">This Month</div><div class="metric-value" id="exp-month">KSh 0</div></div>
+        <div class="metric-card"><div class="metric-label">Today</div><div class="metric-value" id="exp-today">KSh 0</div></div>
+        <div class="metric-card"><div class="metric-label">Top Category</div><div class="metric-value" style="font-size:14px" id="exp-top-cat">—</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+        <div class="section">
+          <div class="section-header"><span class="section-title"><i class="ti ti-chart-pie" style="margin-right:6px"></i>By Category</span></div>
+          <div style="padding:14px" id="exp-cat-breakdown"></div>
+        </div>
+        <div class="section">
+          <div class="section-header"><span class="section-title"><i class="ti ti-packages" style="margin-right:6px"></i>Stock Value Summary</span></div>
+          <div style="padding:14px" id="stock-value-breakdown"></div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title">All Expenses</span>
+          <select id="exp-filter-cat" class="form-input" style="width:170px;font-size:11px;padding:4px 8px" onchange="renderExpenses()">
+            <option value="">All Categories</option>
+          </select>
+        </div>
+        <table>
+          <thead><tr><th>Description</th><th>Category</th><th>Amount</th><th>Paid To</th><th>Date</th><th>Action</th></tr></thead>
+          <tbody id="expenses-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ─── AI INSIGHTS ─── -->
+    <div class="page" id="page-ai-insights">
+      <div class="page-title">
+        <span><i class="ti ti-brain" style="color:var(--purple);margin-right:8px"></i>AI Business Insights</span>
+        <button class="btn btn-sm btn-purple" onclick="renderAIInsights()"><i class="ti ti-refresh"></i> Refresh Analysis</button>
+      </div>
+      <div id="ai-insights-container">
+        <div class="ai-loading"><i class="ti ti-loader" style="animation:spin 1s linear infinite"></i>&nbsp; Loading insights...</div>
+      </div>
+    </div>
+
+    <!-- ─── RESTOCK AI ─── -->
+    <div class="page" id="page-restock-ai">
+      <div class="page-title">
+        <span><i class="ti ti-refresh-alert" style="color:var(--purple);margin-right:8px"></i>Smart Restock AI</span>
+        <button class="btn btn-sm btn-purple" onclick="runMLModel()"><i class="ti ti-refresh"></i> Re-run Model</button>
+      </div>
+      <div id="ai-banner" style="background:linear-gradient(135deg,rgba(155,113,247,.15),rgba(79,142,247,.1));border:1px solid rgba(155,113,247,.3);border-radius:var(--radius);padding:16px 20px;margin-bottom:20px;display:flex;align-items:flex-start;gap:14px">
+        <i class="ti ti-robot" style="font-size:28px;color:var(--purple);flex-shrink:0;margin-top:2px"></i>
+        <div id="ai-banner-text" style="font-size:13px;color:var(--text2);line-height:1.6">Running analysis...</div>
+      </div>
+      <div class="metrics" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+        <div class="metric-card"><div class="metric-label">Critical (≤3 days)</div><div class="metric-value" id="ml-critical" style="color:var(--red)">0</div><div class="metric-sub neg">Restock now</div></div>
+        <div class="metric-card"><div class="metric-label">Warning (≤7 days)</div><div class="metric-value" id="ml-warning" style="color:var(--amber)">0</div><div class="metric-sub" style="color:var(--amber)">Order soon</div></div>
+        <div class="metric-card"><div class="metric-label">Healthy Stock</div><div class="metric-value" id="ml-healthy" style="color:var(--green)">0</div><div class="metric-sub">No action needed</div></div>
+        <div class="metric-card"><div class="metric-label">Suggested Spend</div><div class="metric-value" style="font-size:15px" id="ml-order-cost">KSh 0</div><div class="metric-sub">Estimated restock cost</div></div>
+      </div>
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title">Product-by-Product Predictions</span>
+          <select id="ml-filter" class="form-input" style="width:160px;font-size:11px;padding:4px 8px" onchange="renderMLTable()">
+            <option value="all">All Products</option>
+            <option value="critical">Critical Only</option>
+            <option value="warning">Warning Only</option>
+            <option value="healthy">Healthy Only</option>
+          </select>
+        </div>
+        <table>
+          <thead><tr><th>Product</th><th>Stock</th><th>Daily Rate</th><th>Days Left</th><th>Runout Date</th><th>Order Qty</th><th>Cost</th><th>Urgency</th></tr></thead>
+          <tbody id="ml-table"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:16px;padding:12px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);font-size:11px;color:var(--text3);line-height:1.7">
+        <strong style="color:var(--text2)"><i class="ti ti-info-circle" style="margin-right:4px"></i>Model info:</strong>
+        Uses <strong style="color:var(--purple)">linear regression</strong> + <strong style="color:var(--purple)">weighted moving average</strong> on your sales history.
+        Recent sales weighted 2× for faster adaptation. Suggests a 14-day buffer stock.
+        Confidence improves with more recorded sales.
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ══════════ MODALS ══════════ -->
+
+<!-- Add Product -->
+<div class="modal-overlay" id="modal-add-product">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <div class="modal-title">Add New Product</div>
+      <button class="close-btn" onclick="closeModal('add-product')">×</button>
+    </div>
+    <div class="form-group"><label class="form-label">Product Name</label><input class="form-input" id="p-name" placeholder="e.g. Maize Flour 2kg"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Category</label><input class="form-input" id="p-cat" placeholder="e.g. Groceries"></div>
+      <div class="form-group"><label class="form-label">Initial Stock (units)</label><input class="form-input" type="number" id="p-stock" placeholder="0" min="0"></div>
+    </div>
+    <div class="form-row3">
+      <div class="form-group"><label class="form-label">Buying Price (KSh)</label><input class="form-input" type="number" id="p-buy" placeholder="0" min="0"></div>
+      <div class="form-group"><label class="form-label">Retail Price (KSh)</label><input class="form-input" type="number" id="p-sell" placeholder="0" min="0"></div>
+      <div class="form-group"><label class="form-label">Wholesale Price (KSh)</label><input class="form-input" type="number" id="p-wsell" placeholder="0" min="0"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Low Stock Alert (units)</label><input class="form-input" type="number" id="p-alert" value="5" min="1"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('add-product')">Cancel</button>
+      <button class="btn btn-primary" onclick="addProduct()"><i class="ti ti-check"></i> Add Product</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Customer -->
+<div class="modal-overlay" id="modal-add-customer">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <div class="modal-title">Add New Customer</div>
+      <button class="close-btn" onclick="closeModal('add-customer')">×</button>
+    </div>
+    <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="c-name" placeholder="e.g. Amina Wanjiku"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Phone Number</label><input class="form-input" id="c-phone" placeholder="0712345678"></div>
+      <div class="form-group"><label class="form-label">Customer Type</label><select class="form-input" id="c-type"><option>Retail</option><option>Wholesale</option></select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Credit Limit (KSh)</label><input class="form-input" type="number" id="c-limit" placeholder="5000" min="0"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('add-customer')">Cancel</button>
+      <button class="btn btn-primary" onclick="addCustomer()"><i class="ti ti-check"></i> Add Customer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Restock -->
+<div class="modal-overlay" id="modal-restock">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <div class="modal-title">Restock Product</div>
+      <button class="close-btn" onclick="closeModal('restock')">×</button>
+    </div>
+    <div class="form-group"><label class="form-label">Product</label><input class="form-input" id="rs-name" disabled></div>
+    <div class="form-group"><label class="form-label">Current Stock</label><input class="form-input" id="rs-current" disabled></div>
+    <div class="form-group"><label class="form-label">Units to Add</label><input class="form-input" type="number" id="rs-qty" placeholder="0" min="1"></div>
+    <input type="hidden" id="rs-id">
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('restock')">Cancel</button>
+      <button class="btn btn-primary" onclick="doRestock()"><i class="ti ti-check"></i> Restock</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pay Credit -->
+<div class="modal-overlay" id="modal-pay-credit">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <div class="modal-title">Record Credit Payment</div>
+      <button class="close-btn" onclick="closeModal('pay-credit')">×</button>
+    </div>
+    <div class="form-group"><label class="form-label">Customer</label><input class="form-input" id="pc-name" disabled></div>
+    <div class="form-group"><label class="form-label">Total Balance Owed</label><input class="form-input" id="pc-balance" disabled></div>
+    <div class="form-group"><label class="form-label">Amount Paid (KSh)</label><input class="form-input" type="number" id="pc-amount" placeholder="Enter amount paid" min="0"></div>
+    <input type="hidden" id="pc-id">
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('pay-credit')">Cancel</button>
+      <button class="btn btn-primary" onclick="doPayCredit()"><i class="ti ti-check"></i> Record Payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Expense -->
+<div class="modal-overlay" id="modal-add-expense">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <div class="modal-title">Add Expense</div>
+      <button class="close-btn" onclick="closeModal('add-expense')">×</button>
+    </div>
+    <div class="form-group"><label class="form-label">Description</label><input class="form-input" id="e-desc" placeholder="e.g. Monthly rent payment"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Category</label>
+        <select class="form-input" id="e-cat">
+          <option>Rent</option><option>Stock Purchase</option><option>Electricity</option>
+          <option>Water</option><option>Salaries</option><option>Transport</option>
+          <option>Equipment</option><option>Marketing</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Amount (KSh)</label><input class="form-input" type="number" id="e-amount" placeholder="0" min="0"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Paid To</label><input class="form-input" id="e-paid-to" placeholder="e.g. Landlord, KPLC..."></div>
+      <div class="form-group"><label class="form-label">Date</label><input class="form-input" type="date" id="e-date"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Notes (optional)</label><input class="form-input" id="e-notes" placeholder="Any extra details..."></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('add-expense')">Cancel</button>
+      <button class="btn btn-primary" onclick="addExpense()"><i class="ti ti-check"></i> Save Expense</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ══════════ SCRIPTS ══════════ -->
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/modules.js"></script>
+<script src="js/ml.js"></script>
+<script src="js/ai-insights.js"></script>
+<script src="js/exports.js"></script>
+<script>
+  // Boot the app
+  refreshDashboard();
+</script>
+</body>
+</html>
